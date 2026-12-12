@@ -1275,6 +1275,67 @@
       document.execCommand("insertText", false, text);
     });
   });
+  /* Company-name sync: editing the cover company name also updates the
+     signature, footer, cover subtitle, page title and description, so a
+     customer reusing this card cannot accidentally leave the old name
+     behind. Only occurrences of the previous name are replaced, so any
+     wording the customer customised separately is left untouched. */
+  var companyEl = document.querySelector('[data-editable="company"]');
+  function parseCompany(text){
+    var t = (text || "").replace(/\s+/g, " ").trim();
+    var parts = t.split(/\s*[·•|]\s*/).filter(Boolean);
+    if(parts.length >= 2) return { en: parts[0], zh: parts.slice(1).join(" · ") };
+    var m = t.match(/^(.*?)\s*([\u4e00-\u9fff].*)$/);
+    if(m && m[1].trim()) return { en: m[1].trim(), zh: m[2].trim() };
+    return { en: t, zh: t };
+  }
+  var prevCompany = companyEl ? parseCompany(companyEl.textContent) : { en: "", zh: "" };
+  function replaceInTextNodes(root, from, to){
+    if(!from || !to || from === to) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    var node;
+    while((node = walker.nextNode())){
+      if(node.nodeValue.indexOf(from) !== -1){
+        node.nodeValue = node.nodeValue.split(from).join(to);
+      }
+    }
+  }
+  function syncCompany(){
+    if(!companyEl) return;
+    var next = parseCompany(companyEl.textContent);
+    if(!next.en) return;
+    if(next.en === prevCompany.en && next.zh === prevCompany.zh) return;
+    fields.forEach(function(el){
+      if(el === companyEl) return;
+      replaceInTextNodes(el, prevCompany.en, next.en);
+      if(prevCompany.zh !== prevCompany.en){
+        replaceInTextNodes(el, prevCompany.zh, next.zh);
+      }
+    });
+    document.title = document.title.split(prevCompany.en).join(next.en)
+      .split(prevCompany.zh).join(next.zh);
+    if(metaDesc){
+      metaDesc.setAttribute("content",
+        (metaDesc.getAttribute("content") || "")
+          .split(prevCompany.en).join(next.en)
+          .split(prevCompany.zh).join(next.zh));
+    }
+    var card = document.querySelector(".card");
+    if(card){
+      var label = card.getAttribute("aria-label") || "";
+      card.setAttribute("aria-label", label.split(prevCompany.en).join(next.en)
+        .split(prevCompany.zh).join(next.zh));
+    }
+    prevCompany = next;
+  }
+  if(companyEl){
+    var syncTimer = null;
+    companyEl.addEventListener("input", function(){
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(syncCompany, 600);
+    });
+    companyEl.addEventListener("blur", syncCompany);
+  }
   function setEdit(on){
     document.body.classList.toggle("edit-mode", on);
     fields.forEach(function(el){ el.contentEditable = on ? "true" : "false"; });
@@ -1284,7 +1345,7 @@
   editBtn.addEventListener("click", function(){
     setEdit(!document.body.classList.contains("edit-mode"));
   });
-  doneBtn.addEventListener("click", function(){ setEdit(false); });
+  doneBtn.addEventListener("click", function(){ syncCompany(); setEdit(false); });
   var resetArmed = false, resetArmTimer = null;
   function doReset(){
     fields.forEach(function(el){
@@ -1293,6 +1354,7 @@
     });
     document.title = originalTitle;
     if(metaDesc) metaDesc.setAttribute("content", originalDesc);
+    if(companyEl) prevCompany = parseCompany(companyEl.textContent);
     resetArmed = false;
     resetBtn.textContent = "↺ Reset · 恢复";
   }
@@ -1313,6 +1375,7 @@
     doReset();
   });
   downloadBtn.addEventListener("click", function(){
+    syncCompany();
     // Clone the whole page, strip the live edit state, keep the Edit button
     // so the downloaded file can be edited again later. In normal view the
     // downloaded file shows no outlines and no toolbar — only the small
