@@ -458,8 +458,8 @@
   <span>Music · 音乐</span><span id="soundState">On</span>
 </button>
 
-<button class="music-prompt" id="musicPrompt" type="button" aria-hidden="true" aria-label="Tap for music 点一下放音乐">
-  <span class="note" aria-hidden="true">♪</span><span>Tap for music</span><span class="zh">点一下放音乐</span>
+<button class="music-prompt" id="musicPrompt" type="button" aria-hidden="true" aria-label="Tap or scroll for music 点一下或滑动放音乐">
+  <span class="note" aria-hidden="true">♪</span><span>Tap or scroll for music</span><span class="zh">点一下或滑动放音乐</span>
 </button>
 
 <main>
@@ -1266,19 +1266,27 @@
   } else {
     setTimeout(openCard, 60);
   }
-  /* Autoplay fallback: the first tap/click/key anywhere on the card —
-     including Light Up and the tree, whose own handlers still run —
-     starts the music if the browser blocked it on load, and hides the
-     prompt. Listeners stay installed (guarded by isMusicPlaying) so a
-     later browser interruption can also be recovered by a tap. Taps on
-     the music switch itself are left to the switch, so turning Off
-     never starts music first. When soundOn is false this does nothing. */
+  /* Autoplay fallback: the first tap/click/key, swipe or scroll anywhere
+     on the card — including Light Up and the tree, whose own handlers
+     still run — starts the music if the browser blocked it on load, and
+     hides the prompt once it is actually running. A touch swipe begins
+     with touchstart/pointerdown, which counts as user activation on
+     mobile; a desktop mouse-wheel scroll may not count as activation in
+     Chrome, so the prompt and click fallback stay. Listeners stay
+     installed (guarded by isMusicPlaying) so a later browser
+     interruption can also be recovered by a tap or scroll. Taps on the
+     music switch itself are left to the switch, so turning Off never
+     starts music first. When soundOn is false this does nothing. */
   function musicOnFirstTouch(e){
     if(e && e.target && e.target.closest && e.target.closest("#soundToggle")) return;
     if(soundOn && cardOpened && !isMusicPlaying()) startMusic();
   }
   document.addEventListener("pointerdown", musicOnFirstTouch, true);
   document.addEventListener("touchstart", musicOnFirstTouch, {capture:true, passive:true});
+  document.addEventListener("touchmove", musicOnFirstTouch, {capture:true, passive:true});
+  document.addEventListener("wheel", musicOnFirstTouch, {capture:true, passive:true});
+  document.addEventListener("scroll", musicOnFirstTouch, {capture:true, passive:true});
+  window.addEventListener("scroll", musicOnFirstTouch, {passive:true});
   document.addEventListener("click", musicOnFirstTouch, true);
   document.addEventListener("keydown", musicOnFirstTouch, true);
   document.getElementById("musicPrompt").addEventListener("click", function(){
