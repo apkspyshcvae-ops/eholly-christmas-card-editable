@@ -150,29 +150,6 @@
   .sound-toggle[aria-pressed="false"] .waves{display:none}
   .sound-toggle[aria-pressed="false"]{opacity:.75}
 
-  /* shown only when the browser blocked autoplay: one tap starts music */
-  .music-prompt{
-    position:fixed;right:14px;bottom:max(14px, env(safe-area-inset-bottom,0px));z-index:71;
-    display:inline-flex;align-items:center;gap:8px;
-    padding:11px 18px;border-radius:999px;
-    border:1.5px solid rgba(236,202,127,.95);
-    background:linear-gradient(160deg,rgba(201,164,92,.42),rgba(4,26,19,.82));color:var(--gold-pale);
-    font-size:.9rem;font-weight:600;letter-spacing:.06em;backdrop-filter:blur(6px);
-    box-shadow:0 10px 26px rgba(0,0,0,.42);
-    opacity:0;visibility:hidden;transform:translateY(10px);pointer-events:none;
-    transition:opacity .35s ease,transform .35s ease,visibility 0s linear .35s;
-    animation:musicPromptPulse 2.2s ease-in-out infinite;
-  }
-  .music-prompt.show{
-    opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto;
-    transition:opacity .35s ease,transform .35s ease;
-  }
-  .music-prompt .note{color:var(--gold-bright);font-size:1.05rem;line-height:1}
-  .music-prompt .zh{font-family:"Noto Serif SC",serif;letter-spacing:.14em}
-  @keyframes musicPromptPulse{
-    0%,100%{box-shadow:0 0 0 0 rgba(236,202,127,.45),0 10px 26px rgba(0,0,0,.42)}
-    50%{box-shadow:0 0 0 10px rgba(236,202,127,0),0 10px 26px rgba(0,0,0,.42)}
-  }
 
   /* ---------- the card ---------- */
   main{
@@ -408,7 +385,6 @@
     .wreath-year{font-size:2.1rem}
     .cover-content{padding-top:84px}
     .sound-toggle{padding:8px 13px;font-size:.8rem;gap:6px}
-    .music-prompt{right:10px;padding:10px 14px;font-size:.82rem;max-width:calc(100vw - 20px)}
     .sleigh-flight{top:0}
     .cover-zh{letter-spacing:.22em;text-indent:.22em}
     .cover-brand{letter-spacing:.3em;text-indent:.3em}
@@ -458,9 +434,6 @@
   <span>Music · 音乐</span><span id="soundState">On</span>
 </button>
 
-<button class="music-prompt" id="musicPrompt" type="button" aria-hidden="true" aria-label="Tap or scroll for music 点一下或滑动放音乐">
-  <span class="note" aria-hidden="true">♪</span><span>Tap or scroll for music</span><span class="zh">点一下或滑动放音乐</span>
-</button>
 
 <main>
   <article class="card" aria-label="EHolly Christmas and New Year greeting card 易鸿圣诞与元旦贺卡">
@@ -796,14 +769,12 @@
         masterGain.connect(audioCtx.destination);
         /* Browsers start an AudioContext "suspended" until the visitor
            taps/clicks on this page (the email click does not count).
-           When it finally runs, begin the song then; if it is suspended
-           again, bring back the tap-for-music prompt. */
+           When it finally runs, begin the song then. */
         audioCtx.onstatechange = function(){
           if(audioCtx && audioCtx.state === "running" && soundOn && cardOpened){
             beginMusicScheduler(audioCtx);
           } else {
             musicAudible = false;
-            scheduleMusicPromptCheck(120);
           }
         };
       }
@@ -909,55 +880,39 @@
      playing only while the context is running and the scheduler was
      started against that running clock. Scheduling while suspended was
      the old bug — the timer ran silently and later starts were ignored. */
-  var musicAudible = false, musicPromptTimer = null;
+  var musicAudible = false;
   function isMusicPlaying(){
     return !!(soundOn && audioCtx && audioCtx.state === "running" && musicTimer && musicAudible);
   }
-  function updateMusicPrompt(){
-    var prompt = document.getElementById("musicPrompt");
-    if(!prompt) return;
-    var show = !!(cardOpened && soundOn && !isMusicPlaying());
-    prompt.classList.toggle("show", show);
-    prompt.setAttribute("aria-hidden", String(!show));
-    if(!show) prompt.blur && document.activeElement === prompt && prompt.blur();
-  }
-  function scheduleMusicPromptCheck(delay){
-    if(musicPromptTimer) clearTimeout(musicPromptTimer);
-    musicPromptTimer = setTimeout(updateMusicPrompt, delay || 450);
-  }
   function beginMusicScheduler(ctx){
     if(!soundOn || !cardOpened || !ctx || ctx.state !== "running") return;
-    if(isMusicPlaying()){ updateMusicPrompt(); return; }
+    if(isMusicPlaying()) return;
     if(musicTimer) clearInterval(musicTimer);
     musicIdx = 0;
     loopStart = ctx.currentTime + .08;
     scheduleMusic();
     musicTimer = setInterval(scheduleMusic, 90);
     musicAudible = true;
-    updateMusicPrompt();
   }
   function startMusic(){
-    if(!soundOn || !cardOpened){ updateMusicPrompt(); return; }
-    var ctx = ensureAudio(); if(!ctx){ updateMusicPrompt(); return; }
+    if(!soundOn || !cardOpened) return;
+    var ctx = ensureAudio(); if(!ctx) return;
     if(ctx.state === "running"){ beginMusicScheduler(ctx); return; }
     /* Suspended/interrupted (autoplay blocked): try to resume now — this
        succeeds inside a tap/click/key gesture — and only schedule once
-       the context is really running. If it stays blocked, show the
-       festive tap-for-music prompt instead of pretending it plays. */
+       the context is really running. If it stays blocked, stay silent
+       until the first tap/click/scroll/swipe/key on the page. */
     var p = null;
     try{ p = ctx.resume(); }catch(e){}
     if(p && p.then){
       p.then(function(){
         if(soundOn && cardOpened && ctx.state === "running") beginMusicScheduler(ctx);
-        else scheduleMusicPromptCheck(80);
-      }, function(){ scheduleMusicPromptCheck(80); });
+      }, function(){});
     }
-    scheduleMusicPromptCheck(550);
   }
   function stopMusic(){
     if(musicTimer){ clearInterval(musicTimer); musicTimer = null; }
     musicAudible = false;
-    updateMusicPrompt();
   }
 
   /* ---------- Santa's sleigh flyby ---------- */
@@ -1233,8 +1188,8 @@
          even if autoplay was blocked on load. */
       if(cardOpened) startMusic(); else bell(1318.5, 0, .07);
     } else {
-      /* Turning Off is final until switched back On: stopMusic hides the
-         prompt and the first-tap handler checks soundOn, so tapping
+      /* Turning Off is final until switched back On: the first-tap
+         handler checks soundOn, so tapping
          anywhere afterwards will not restart music against the choice. */
       stopMusic();
       if(audioCtx && masterGain){
@@ -1251,12 +1206,9 @@
     document.body.classList.add("opened");
     cardOpened = true;
     /* Try music right away; browsers may block audio before any
-       interaction on this page. If it is not actually playing shortly
-       after open, the tap-for-music prompt appears (bottom corner) and
-       the first tap/click/key anywhere starts it. No prompt flash when
-       the browser does allow autoplay. */
+       interaction on this page, in which case the first
+       tap/click/scroll/swipe/key anywhere starts it silently. */
     startMusic();
-    scheduleMusicPromptCheck(650);
     setTimeout(function(){ celebrate(6); }, reduced ? 0 : 780);
     setTimeout(flySanta, reduced ? 0 : 1250);
   }
@@ -1268,11 +1220,11 @@
   }
   /* Autoplay fallback: the first tap/click/key, swipe or scroll anywhere
      on the card — including Light Up and the tree, whose own handlers
-     still run — starts the music if the browser blocked it on load, and
-     hides the prompt once it is actually running. A touch swipe begins
+     still run — starts the music if the browser blocked it on load.
+     A touch swipe begins
      with touchstart/pointerdown, which counts as user activation on
      mobile; a desktop mouse-wheel scroll may not count as activation in
-     Chrome, so the prompt and click fallback stay. Listeners stay
+     Chrome, so the click fallback stays. Listeners stay
      installed (guarded by isMusicPlaying) so a later browser
      interruption can also be recovered by a tap or scroll. Taps on the
      music switch itself are left to the switch, so turning Off never
@@ -1289,9 +1241,6 @@
   window.addEventListener("scroll", musicOnFirstTouch, {passive:true});
   document.addEventListener("click", musicOnFirstTouch, true);
   document.addEventListener("keydown", musicOnFirstTouch, true);
-  document.getElementById("musicPrompt").addEventListener("click", function(){
-    if(soundOn && cardOpened) startMusic();
-  });
   document.getElementById("fireworksBtn").addEventListener("click", function(){
     celebrate(7);
     scatterGifts(); /* Santa flies across tossing gifts from his sack */
