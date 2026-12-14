@@ -150,6 +150,30 @@
   .sound-toggle[aria-pressed="false"] .waves{display:none}
   .sound-toggle[aria-pressed="false"]{opacity:.75}
 
+  /* shown only when the browser blocked autoplay: one tap starts music */
+  .music-prompt{
+    position:fixed;right:14px;bottom:max(14px, env(safe-area-inset-bottom,0px));z-index:71;
+    display:inline-flex;align-items:center;gap:8px;
+    padding:11px 18px;border-radius:999px;
+    border:1.5px solid rgba(236,202,127,.95);
+    background:linear-gradient(160deg,rgba(201,164,92,.42),rgba(4,26,19,.82));color:var(--gold-pale);
+    font-size:.9rem;font-weight:600;letter-spacing:.06em;backdrop-filter:blur(6px);
+    box-shadow:0 10px 26px rgba(0,0,0,.42);
+    opacity:0;visibility:hidden;transform:translateY(10px);pointer-events:none;
+    transition:opacity .35s ease,transform .35s ease,visibility 0s linear .35s;
+    animation:musicPromptPulse 2.2s ease-in-out infinite;
+  }
+  .music-prompt.show{
+    opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto;
+    transition:opacity .35s ease,transform .35s ease;
+  }
+  .music-prompt .note{color:var(--gold-bright);font-size:1.05rem;line-height:1}
+  .music-prompt .zh{font-family:"Noto Serif SC",serif;letter-spacing:.14em}
+  @keyframes musicPromptPulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(236,202,127,.45),0 10px 26px rgba(0,0,0,.42)}
+    50%{box-shadow:0 0 0 10px rgba(236,202,127,0),0 10px 26px rgba(0,0,0,.42)}
+  }
+
   /* ---------- the card ---------- */
   main{
     position:relative;z-index:10;
@@ -384,6 +408,7 @@
     .wreath-year{font-size:2.1rem}
     .cover-content{padding-top:84px}
     .sound-toggle{padding:8px 13px;font-size:.8rem;gap:6px}
+    .music-prompt{right:10px;padding:10px 14px;font-size:.82rem;max-width:calc(100vw - 20px)}
     .sleigh-flight{top:0}
     .cover-zh{letter-spacing:.22em;text-indent:.22em}
     .cover-brand{letter-spacing:.3em;text-indent:.3em}
@@ -431,6 +456,10 @@
     <path class="slash" d="M16 9l6 6M22 9l-6 6"/>
   </svg>
   <span>Music · 音乐</span><span id="soundState">On</span>
+</button>
+
+<button class="music-prompt" id="musicPrompt" type="button" aria-hidden="true" aria-label="Tap for music 点一下放音乐">
+  <span class="note" aria-hidden="true">♪</span><span>Tap for music</span><span class="zh">点一下放音乐</span>
 </button>
 
 <main>
@@ -765,14 +794,35 @@
         masterGain = audioCtx.createGain();
         masterGain.gain.value = 1;
         masterGain.connect(audioCtx.destination);
+        /* Browsers start an AudioContext "suspended" until the visitor
+           taps/clicks on this page (the email click does not count).
+           When it finally runs, begin the song then; if it is suspended
+           again, bring back the tap-for-music prompt. */
+        audioCtx.onstatechange = function(){
+          if(audioCtx && audioCtx.state === "running" && soundOn && cardOpened){
+            beginMusicScheduler(audioCtx);
+          } else {
+            musicAudible = false;
+            scheduleMusicPromptCheck(120);
+          }
+        };
       }
     }
-    if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
     return audioCtx;
   }
-  function bell(freq, when, gain){
+  function bell(freq, when, gain, retried){
     if(!soundOn) return;
     var ctx = ensureAudio(); if(!ctx) return;
+    if(ctx.state !== "running"){
+      /* No gesture yet: stay silent rather than scheduling inaudible
+         bells; one retry after a tap-triggered resume. */
+      if(!retried && navigator.userActivation && navigator.userActivation.isActive){
+        var p = null;
+        try{ p = ctx.resume(); }catch(e){}
+        if(p && p.then) p.then(function(){ bell(freq, when, gain, true); }, function(){});
+      }
+      return;
+    }
     var t = ctx.currentTime + when;
     var osc = ctx.createOscillator(), g = ctx.createGain();
     osc.type = "sine"; osc.frequency.value = freq;
@@ -855,16 +905,59 @@
     }
     if(guard >= 600){ musicIdx = 0; loopStart = audioCtx.currentTime + .1; }
   }
-  function startMusic(){
-    if(!soundOn || musicTimer) return;
-    var ctx = ensureAudio(); if(!ctx) return;
+  /* Actual audible state, not just the switch position: music counts as
+     playing only while the context is running and the scheduler was
+     started against that running clock. Scheduling while suspended was
+     the old bug — the timer ran silently and later starts were ignored. */
+  var musicAudible = false, musicPromptTimer = null;
+  function isMusicPlaying(){
+    return !!(soundOn && audioCtx && audioCtx.state === "running" && musicTimer && musicAudible);
+  }
+  function updateMusicPrompt(){
+    var prompt = document.getElementById("musicPrompt");
+    if(!prompt) return;
+    var show = !!(cardOpened && soundOn && !isMusicPlaying());
+    prompt.classList.toggle("show", show);
+    prompt.setAttribute("aria-hidden", String(!show));
+    if(!show) prompt.blur && document.activeElement === prompt && prompt.blur();
+  }
+  function scheduleMusicPromptCheck(delay){
+    if(musicPromptTimer) clearTimeout(musicPromptTimer);
+    musicPromptTimer = setTimeout(updateMusicPrompt, delay || 450);
+  }
+  function beginMusicScheduler(ctx){
+    if(!soundOn || !cardOpened || !ctx || ctx.state !== "running") return;
+    if(isMusicPlaying()){ updateMusicPrompt(); return; }
+    if(musicTimer) clearInterval(musicTimer);
     musicIdx = 0;
-    loopStart = ctx.currentTime + .1;
+    loopStart = ctx.currentTime + .08;
     scheduleMusic();
     musicTimer = setInterval(scheduleMusic, 90);
+    musicAudible = true;
+    updateMusicPrompt();
+  }
+  function startMusic(){
+    if(!soundOn || !cardOpened){ updateMusicPrompt(); return; }
+    var ctx = ensureAudio(); if(!ctx){ updateMusicPrompt(); return; }
+    if(ctx.state === "running"){ beginMusicScheduler(ctx); return; }
+    /* Suspended/interrupted (autoplay blocked): try to resume now — this
+       succeeds inside a tap/click/key gesture — and only schedule once
+       the context is really running. If it stays blocked, show the
+       festive tap-for-music prompt instead of pretending it plays. */
+    var p = null;
+    try{ p = ctx.resume(); }catch(e){}
+    if(p && p.then){
+      p.then(function(){
+        if(soundOn && cardOpened && ctx.state === "running") beginMusicScheduler(ctx);
+        else scheduleMusicPromptCheck(80);
+      }, function(){ scheduleMusicPromptCheck(80); });
+    }
+    scheduleMusicPromptCheck(550);
   }
   function stopMusic(){
     if(musicTimer){ clearInterval(musicTimer); musicTimer = null; }
+    musicAudible = false;
+    updateMusicPrompt();
   }
 
   /* ---------- Santa's sleigh flyby ---------- */
@@ -1136,8 +1229,13 @@
         masterGain.gain.setValueAtTime(masterGain.gain.value, ctx.currentTime);
         masterGain.gain.linearRampToValueAtTime(1, ctx.currentTime+.25);
       }
+      /* This click is a user gesture, so turning On starts music at once
+         even if autoplay was blocked on load. */
       if(cardOpened) startMusic(); else bell(1318.5, 0, .07);
     } else {
+      /* Turning Off is final until switched back On: stopMusic hides the
+         prompt and the first-tap handler checks soundOn, so tapping
+         anywhere afterwards will not restart music against the choice. */
       stopMusic();
       if(audioCtx && masterGain){
         masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
@@ -1153,9 +1251,12 @@
     document.body.classList.add("opened");
     cardOpened = true;
     /* Try music right away; browsers may block audio before any
-       interaction on this page, in which case the first tap/click
-       anywhere starts it (see below). Music switch still controls it. */
+       interaction on this page. If it is not actually playing shortly
+       after open, the tap-for-music prompt appears (bottom corner) and
+       the first tap/click/key anywhere starts it. No prompt flash when
+       the browser does allow autoplay. */
     startMusic();
+    scheduleMusicPromptCheck(650);
     setTimeout(function(){ celebrate(6); }, reduced ? 0 : 780);
     setTimeout(flySanta, reduced ? 0 : 1250);
   }
@@ -1165,22 +1266,24 @@
   } else {
     setTimeout(openCard, 60);
   }
-  /* Autoplay fallback: first interaction anywhere starts the music
-     if the browser blocked it on load. */
-  function musicOnFirstTouch(){
-    if(soundOn && cardOpened){
-      var ctx = ensureAudio();
-      if(ctx && ctx.state === "suspended"){
-        var p = ctx.resume();
-        if(p && p.then) p.then(function(){ startMusic(); });
-      }
-      startMusic();
-    }
-    document.removeEventListener("pointerdown", musicOnFirstTouch, true);
-    document.removeEventListener("keydown", musicOnFirstTouch, true);
+  /* Autoplay fallback: the first tap/click/key anywhere on the card —
+     including Light Up and the tree, whose own handlers still run —
+     starts the music if the browser blocked it on load, and hides the
+     prompt. Listeners stay installed (guarded by isMusicPlaying) so a
+     later browser interruption can also be recovered by a tap. Taps on
+     the music switch itself are left to the switch, so turning Off
+     never starts music first. When soundOn is false this does nothing. */
+  function musicOnFirstTouch(e){
+    if(e && e.target && e.target.closest && e.target.closest("#soundToggle")) return;
+    if(soundOn && cardOpened && !isMusicPlaying()) startMusic();
   }
   document.addEventListener("pointerdown", musicOnFirstTouch, true);
+  document.addEventListener("touchstart", musicOnFirstTouch, {capture:true, passive:true});
+  document.addEventListener("click", musicOnFirstTouch, true);
   document.addEventListener("keydown", musicOnFirstTouch, true);
+  document.getElementById("musicPrompt").addEventListener("click", function(){
+    if(soundOn && cardOpened) startMusic();
+  });
   document.getElementById("fireworksBtn").addEventListener("click", function(){
     celebrate(7);
     scatterGifts(); /* Santa flies across tossing gifts from his sack */
