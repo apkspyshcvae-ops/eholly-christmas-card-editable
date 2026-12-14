@@ -70,38 +70,35 @@
   .sleigh-flight svg{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 22px rgba(0,0,0,.35));transition:transform .3s ease}
   /* heading back (right to left): mirror the whole team so the reindeer lead */
   .sleigh-flight.flip svg{transform:scaleX(-1)}
-  /* Zigzag loop (Li's red then blue arrows), full height, never clipped:
-     RED 1: right (110vw,38vh) -> up-left -> left (-80vw,12vh)
-     RED 2: left (-80vw,92vh) -> up-right -> right (110vw,48vh)
-     BLUE:  right (110vw,92vh) -> up-left to fold (50vw,50vh)
-            -> up-right -> right (110vw,10vh).  y is always >= 8vh. */
-  .sleigh-flight.flying-r1{animation:sleighFlyR1 3.4s linear both}
-  .sleigh-flight.flying-r2{animation:sleighFlyR2 3.4s linear both}
-  .sleigh-flight.flying-b1{animation:sleighFlyB1 2.4s linear both}
-  .sleigh-flight.flying-b2{animation:sleighFlyB2 2.4s linear both}
-  @keyframes sleighFlyR1{
-    0%{opacity:0;transform:translate(110vw,38vh) rotate(-9deg)}
-    5%{opacity:1}
-    95%{opacity:1}
-    100%{opacity:0;transform:translate(-80vw,12vh) rotate(-9deg)}
+  /* Santa loop (Li 2026-12-14), slower ~26.6s full loop:
+     A1 bottom-left -> far right middle (facing right)
+     A2 far right middle -> top-left corner, disappear (facing left)
+     B1 bottom-right -> left middle (facing left)
+     B2 left middle -> top-right corner, disappear (facing right)
+     No pause at the middle folds; 1.8s pause off-screen between passes. */
+  .sleigh-flight.flying-a1{animation:sleighFlyA1 6s linear both}
+  .sleigh-flight.flying-a2{animation:sleighFlyA2 5.5s linear both}
+  .sleigh-flight.flying-b1{animation:sleighFlyB1 6s linear both}
+  .sleigh-flight.flying-b2{animation:sleighFlyB2 5.5s linear both}
+  @keyframes sleighFlyA1{
+    0%{opacity:0;transform:translate(-70vw,80vh) rotate(-8deg)}
+    6%{opacity:1}
+    100%{opacity:1;transform:translate(calc(98vw - min(425px,66vw)),42vh) rotate(-8deg)}
   }
-  @keyframes sleighFlyR2{
-    0%{opacity:0;transform:translate(-80vw,92vh) rotate(-13deg)}
-    5%{opacity:1}
-    95%{opacity:1}
-    100%{opacity:0;transform:translate(110vw,48vh) rotate(-13deg)}
+  @keyframes sleighFlyA2{
+    0%{opacity:1;transform:translate(calc(98vw - min(425px,66vw)),42vh) rotate(10deg)}
+    92%{opacity:1}
+    100%{opacity:0;transform:translate(-70vw,4vh) rotate(10deg)}
   }
   @keyframes sleighFlyB1{
-    0%{opacity:0;transform:translate(110vw,92vh) rotate(-9deg)}
-    5%{opacity:1}
-    95%{opacity:1}
-    100%{opacity:0;transform:translate(50vw,50vh) rotate(-9deg)}
+    0%{opacity:0;transform:translate(110vw,80vh) rotate(8deg)}
+    6%{opacity:1}
+    100%{opacity:1;transform:translate(2vw,42vh) rotate(8deg)}
   }
   @keyframes sleighFlyB2{
-    0%{opacity:0;transform:translate(50vw,50vh) rotate(-13deg)}
-    5%{opacity:1}
-    95%{opacity:1}
-    100%{opacity:0;transform:translate(110vw,10vh) rotate(-13deg)}
+    0%{opacity:1;transform:translate(2vw,42vh) rotate(-10deg)}
+    92%{opacity:1}
+    100%{opacity:0;transform:translate(110vw,4vh) rotate(-10deg)}
   }
   .sleigh-bob{animation:sleighBob 2.6s ease-in-out infinite;transform-origin:50% 50%}
   @keyframes sleighBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
@@ -399,53 +396,11 @@
     html{scroll-behavior:auto}
   }
 
-  /* ---------- EDITABLE TEMPLATE (Company B reuse) ---------- */
-  #editBtn{position:fixed;top:14px;left:14px;z-index:210;display:inline-flex;align-items:center;gap:6px;
-    padding:8px 13px;border-radius:999px;border:1px solid rgba(236,202,127,.65);
-    background:rgba(4,26,19,.72);color:#f3e2b3;font-size:.82rem;font-weight:600;letter-spacing:.06em;
-    opacity:.55;backdrop-filter:blur(6px);transition:opacity .2s}
-  #editBtn:hover{opacity:1}
-  #editToolbar{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:210;display:none;
-    align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:94vw;
-    padding:9px 12px;border-radius:14px;border:1px solid rgba(236,202,127,.8);
-    background:rgba(4,26,19,.92);color:#f3e2b3;font-size:.85rem;box-shadow:0 12px 30px rgba(0,0,0,.5)}
-  #editToolbar button{padding:8px 14px;border-radius:999px;border:1px solid rgba(236,202,127,.8);
-    background:rgba(201,164,92,.22);color:#f3e2b3;font-size:.85rem;font-weight:600;min-height:36px}
-  #editToolbar button:hover{background:rgba(201,164,92,.4)}
-  #editToolbar .hint{font-size:.8rem;opacity:.85}
-  body.edit-mode #editToolbar{display:flex}
-  body.edit-mode [data-editable]{outline:2px dashed #ecca7f;outline-offset:4px;border-radius:4px;cursor:text}
-  body.edit-mode [data-editable]:focus{outline-style:solid;background:rgba(236,202,127,.12)}
-  @media print{#editBtn,#editToolbar{display:none !important}}
-  /* ---------- email preview (static site: mailto, no server) ---------- */
-  .pv-wrap{max-width:640px;margin:34px auto 46px;padding:22px 22px 20px;text-align:center;
-    background:rgba(255,255,255,.06);border:1px solid rgba(236,202,127,.35);border-radius:16px}
-  .pv-wrap h2{font-size:1.05rem;letter-spacing:.06em;color:#ecca7f;margin:0 0 4px}
-  .pv-wrap p{margin:0 0 14px;color:rgba(255,255,255,.82);font-size:.92rem;line-height:1.55}
-  .pv-form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-  .pv-input{flex:1 1 240px;max-width:340px;padding:11px 14px;border-radius:999px;
-    border:1px solid rgba(236,202,127,.55);background:rgba(7,39,29,.55);color:#fff;font-size:.95rem;outline:none}
-  .pv-input::placeholder{color:rgba(255,255,255,.55)}
-  .pv-input:focus{border-color:#ecca7f;box-shadow:0 0 0 3px rgba(236,202,127,.25)}
-  .pv-btn{padding:11px 20px;border-radius:999px;border:0;background:#ecca7f;color:#07271d;font-weight:700;font-size:.95rem;cursor:pointer}
-  .pv-btn:hover{filter:brightness(1.07)}
-  .pv-msg{min-height:1.3em;margin:10px 0 0;font-size:.88rem}
-  .pv-msg.err{color:#ffb3a7}
-  .pv-msg.ok{color:#a9e6b8}
-  @media print{.pv-wrap{display:none}}
 
 </style>
 <noscript><style>.cover{display:none}.reveal{opacity:1}</style></noscript>
 </head>
 <body>
-<button id="editBtn" type="button" title="Edit this card · 编辑这张贺卡">✎ Edit · 编辑</button>
-<div id="editToolbar" role="toolbar" aria-label="Edit toolbar 编辑工具栏">
-  <span class="hint">✎ Click the gold-dashed text to edit · 点击金色虚线框内的文字进行编辑（先改封面，再点 Open the Card 改内页）</span>
-  <button id="downloadBtn" type="button">↓ Save / Download · 下载</button>
-  <button id="resetBtn" type="button">↺ Reset · 恢复</button>
-  <button id="doneBtn" type="button">✓ Done · 完成</button>
-</div>
-
 <div class="stars" id="stars" aria-hidden="true"></div>
 <div class="moon" aria-hidden="true"></div>
 
@@ -572,7 +527,6 @@
 
         <div class="card-actions reveal" style="--d:1.9s">
           <button class="btn-primary" id="fireworksBtn" type="button" title="Fireworks, and Santa scatters gifts · 烟花，圣诞老人抛撒礼物">✦ Light up 2027 · 点亮 2027</button>
-          <button class="btn-ghost" id="replayBtn" type="button">↺ Replay · 重温开启</button>
         </div>
 
         <p class="card-foot reveal" style="--d:2.05s" data-editable="footer">
@@ -585,16 +539,6 @@
   </article>
 </main>
 
-<!-- email preview: static site, so this opens the visitor's own mail app (mailto) -->
-<section class="pv-wrap" id="previewSection" aria-label="Send me a preview 发送预览给我">
-  <h2>✦ Send me a preview · 发送预览给我</h2>
-  <p>Enter your email address and send a preview of this card to yourself.<br /><span lang="zh">输入你的邮箱，把这张贺卡的预览发给你自己。</span></p>
-  <form class="pv-form" id="pvForm" novalidate>
-    <input class="pv-input" id="pvEmail" type="email" name="email" placeholder="you@example.com" autocomplete="email" aria-label="Your email address 你的邮箱" />
-    <button class="pv-btn" id="pvBtn" type="submit">Send me a preview · 发送预览</button>
-  </form>
-  <p class="pv-msg" id="pvMsg" role="status" aria-live="polite"></p>
-</section>
 
 <!-- cover -->
 <div class="cover" id="cover">
@@ -609,9 +553,6 @@
     <h2 data-editable="headline-en">Merry Christmas<span class="line2">&amp; Happy New Year</span></h2>
     <p class="cover-zh" data-editable="headline-zh">圣诞快乐<span class="dot"> · </span>元旦快乐</p>
     <p class="cover-sub" data-editable="cover-sub">A festive greeting, just for you<br /><span class="zh">一份来自易鸿的节日祝福</span></p>
-    <button class="open-btn" id="openBtn" type="button">
-      <span>Open the Card</span><span class="zh">打开贺卡</span>
-    </button>
   </div>
 </div>
 
@@ -1032,28 +973,26 @@
     }
     setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); }, 1200);
   }
-  /* Santa zigzag loop (Li's red then blue arrows), full height.
-     R1: right 38vh -> up-left -> left 12vh (facing left)
-     R2: left 92vh -> up-right -> right 48vh (facing right)
-     B:  right 92vh -> up-left to fold (50vw,50vh) -> up-right -> right 10vh
-     1.5s pause off-screen between passes; ~15s per full loop. */
+  /* Santa loop (Li 2026-12-14), slower:
+     A1 bottom-left -> far right middle (right), A2 -> top-left out (left),
+     B1 bottom-right -> left middle (left), B2 -> top-right out (right).
+     6+5.5s per pass, 1.8s pause between passes, ~26.6s full loop. */
   var santaLoopOn = false, santaTimer = null, santaSeg = 0;
   var SANTA_SEGMENTS = [
-    {cls:"flying-r1", flip:true,  dur:3400},
-    {cls:"flying-r2", flip:false, dur:3400},
-    {cls:"flying-b1", flip:true,  dur:2400},
-    {cls:"flying-b2", flip:false, dur:2400}
+    {cls:"flying-a1", flip:false, dur:6000},
+    {cls:"flying-a2", flip:true,  dur:5500},
+    {cls:"flying-b1", flip:true,  dur:6000},
+    {cls:"flying-b2", flip:false, dur:5500}
   ];
   function santaPass(){
     if(!santaLoopOn) return;
     var seg = SANTA_SEGMENTS[santaSeg % SANTA_SEGMENTS.length];
     santaSeg++;
-    /* Blue is one pass with a fold: B1 ends at the fold, B2 starts there.
-       No pause between B1 and B2, pause only between full passes. */
-    var pauseAfter = (santaSeg % SANTA_SEGMENTS.length === 0) ? 1500 : (seg.cls === "flying-b1" ? 0 : 1500);
+    /* No pause at the middle folds (a1->a2, b1->b2); pause off-screen between passes. */
+    var pauseAfter = (seg.cls === "flying-a1" || seg.cls === "flying-b1") ? 0 : 1800;
     santaHeadingBack = seg.flip;
     sleighFlight.classList.toggle("flip", seg.flip);
-    sleighFlight.classList.remove("flying-r1","flying-r2","flying-b1","flying-b2");
+    sleighFlight.classList.remove("flying-a1","flying-a2","flying-b1","flying-b2");
     void sleighFlight.offsetWidth; /* restart the animation cleanly */
     sleighFlight.classList.add(seg.cls);
     if(trailTimer) clearInterval(trailTimer);
@@ -1159,7 +1098,7 @@
        between passes, rather than waiting out the usual pause */
     if(!santaLoopOn){
       flySanta();
-    } else if(!sleighFlight.classList.contains("flying-r1") && !sleighFlight.classList.contains("flying-r2") && !sleighFlight.classList.contains("flying-b1") && !sleighFlight.classList.contains("flying-b2")){
+    } else if(!sleighFlight.classList.contains("flying-a1") && !sleighFlight.classList.contains("flying-a2") && !sleighFlight.classList.contains("flying-b1") && !sleighFlight.classList.contains("flying-b2")){
       if(santaTimer){ clearTimeout(santaTimer); santaTimer = null; }
       santaPass();
     }
@@ -1181,7 +1120,7 @@
     if(santaTimer){ clearTimeout(santaTimer); santaTimer = null; }
     if(trailTimer){ clearInterval(trailTimer); trailTimer = null; }
     stopGifts();
-    sleighFlight.classList.remove("flying-r1","flying-r2","flying-b1","flying-b2");
+    sleighFlight.classList.remove("flying-a1","flying-a2","flying-b1","flying-b2");
   }
 
   var soundToggle = document.getElementById("soundToggle");
@@ -1208,22 +1147,40 @@
     }
   });
 
-  /* ---------- open / replay ---------- */
-  var openBtn = document.getElementById("openBtn");
-  openBtn.addEventListener("click", function(){
+  /* ---------- auto-open (one click from email opens the card) ---------- */
+  function openCard(){
+    if(cardOpened) return;
     document.body.classList.add("opened");
     cardOpened = true;
+    /* Try music right away; browsers may block audio before any
+       interaction on this page, in which case the first tap/click
+       anywhere starts it (see below). Music switch still controls it. */
     startMusic();
     setTimeout(function(){ celebrate(6); }, reduced ? 0 : 780);
     setTimeout(flySanta, reduced ? 0 : 1250);
-  });
-  document.getElementById("replayBtn").addEventListener("click", function(){
-    stopSanta();
-    santaSeg = 0; /* next opening starts with Red Pass 1 again */
-    document.body.classList.remove("opened");
-    window.scrollTo({top:0, behavior: reduced ? "auto" : "smooth"});
-    setTimeout(function(){ openBtn.focus({preventScroll:true}); }, 60);
-  });
+  }
+  /* Doors animate open automatically on load — no button to press. */
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", function(){ setTimeout(openCard, 60); });
+  } else {
+    setTimeout(openCard, 60);
+  }
+  /* Autoplay fallback: first interaction anywhere starts the music
+     if the browser blocked it on load. */
+  function musicOnFirstTouch(){
+    if(soundOn && cardOpened){
+      var ctx = ensureAudio();
+      if(ctx && ctx.state === "suspended"){
+        var p = ctx.resume();
+        if(p && p.then) p.then(function(){ startMusic(); });
+      }
+      startMusic();
+    }
+    document.removeEventListener("pointerdown", musicOnFirstTouch, true);
+    document.removeEventListener("keydown", musicOnFirstTouch, true);
+  }
+  document.addEventListener("pointerdown", musicOnFirstTouch, true);
+  document.addEventListener("keydown", musicOnFirstTouch, true);
   document.getElementById("fireworksBtn").addEventListener("click", function(){
     celebrate(7);
     scatterGifts(); /* Santa flies across tossing gifts from his sack */
@@ -1250,202 +1207,5 @@
   });
 })();
 </script>
-<script>
-(function(){
-  "use strict";
-  var editBtn = document.getElementById("editBtn");
-  var toolbar = document.getElementById("editToolbar");
-  var downloadBtn = document.getElementById("downloadBtn");
-  var resetBtn = document.getElementById("resetBtn");
-  var doneBtn = document.getElementById("doneBtn");
-  if(!editBtn) return;
-  var fields = Array.prototype.slice.call(document.querySelectorAll("[data-editable]"));
-  var originals = {};
-  var originalTitle = document.title;
-  var originalDesc = "";
-  var metaDesc = document.querySelector('meta[name="description"]');
-  if(metaDesc) originalDesc = metaDesc.getAttribute("content") || "";
-  fields.forEach(function(el){
-    var key = el.getAttribute("data-editable");
-    originals[key] = el.innerHTML;
-    // keep plain-text paste: no pasted fonts/styles breaking the card design
-    el.addEventListener("paste", function(e){
-      e.preventDefault();
-      var text = (e.clipboardData || window.clipboardData).getData("text/plain");
-      document.execCommand("insertText", false, text);
-    });
-  });
-  /* Company-name sync: editing the cover company name also updates the
-     signature, footer, cover subtitle, page title and description, so a
-     customer reusing this card cannot accidentally leave the old name
-     behind. Only occurrences of the previous name are replaced, so any
-     wording the customer customised separately is left untouched. */
-  var companyEl = document.querySelector('[data-editable="company"]');
-  function parseCompany(text){
-    var t = (text || "").replace(/\s+/g, " ").trim();
-    var parts = t.split(/\s*[·•|]\s*/).filter(Boolean);
-    if(parts.length >= 2) return { en: parts[0], zh: parts.slice(1).join(" · ") };
-    var m = t.match(/^(.*?)\s*([\u4e00-\u9fff].*)$/);
-    if(m && m[1].trim()) return { en: m[1].trim(), zh: m[2].trim() };
-    return { en: t, zh: t };
-  }
-  var prevCompany = companyEl ? parseCompany(companyEl.textContent) : { en: "", zh: "" };
-  function replaceInTextNodes(root, from, to){
-    if(!from || !to || from === to) return;
-    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    var node;
-    while((node = walker.nextNode())){
-      if(node.nodeValue.indexOf(from) !== -1){
-        node.nodeValue = node.nodeValue.split(from).join(to);
-      }
-    }
-  }
-  function syncCompany(){
-    if(!companyEl) return;
-    var next = parseCompany(companyEl.textContent);
-    if(!next.en) return;
-    if(next.en === prevCompany.en && next.zh === prevCompany.zh) return;
-    fields.forEach(function(el){
-      if(el === companyEl) return;
-      replaceInTextNodes(el, prevCompany.en, next.en);
-      if(prevCompany.zh !== prevCompany.en){
-        replaceInTextNodes(el, prevCompany.zh, next.zh);
-      }
-    });
-    document.title = document.title.split(prevCompany.en).join(next.en)
-      .split(prevCompany.zh).join(next.zh);
-    if(metaDesc){
-      metaDesc.setAttribute("content",
-        (metaDesc.getAttribute("content") || "")
-          .split(prevCompany.en).join(next.en)
-          .split(prevCompany.zh).join(next.zh));
-    }
-    var card = document.querySelector(".card");
-    if(card){
-      var label = card.getAttribute("aria-label") || "";
-      card.setAttribute("aria-label", label.split(prevCompany.en).join(next.en)
-        .split(prevCompany.zh).join(next.zh));
-    }
-    prevCompany = next;
-  }
-  if(companyEl){
-    var syncTimer = null;
-    companyEl.addEventListener("input", function(){
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(syncCompany, 600);
-    });
-    companyEl.addEventListener("blur", syncCompany);
-  }
-  function setEdit(on){
-    document.body.classList.toggle("edit-mode", on);
-    fields.forEach(function(el){ el.contentEditable = on ? "true" : "false"; });
-    editBtn.textContent = on ? "✎ Editing · 编辑中" : "✎ Edit · 编辑";
-    editBtn.setAttribute("aria-pressed", on ? "true" : "false");
-  }
-  editBtn.addEventListener("click", function(){
-    setEdit(!document.body.classList.contains("edit-mode"));
-  });
-  doneBtn.addEventListener("click", function(){ syncCompany(); setEdit(false); });
-  var resetArmed = false, resetArmTimer = null;
-  function doReset(){
-    fields.forEach(function(el){
-      var key = el.getAttribute("data-editable");
-      if(originals[key] !== undefined) el.innerHTML = originals[key];
-    });
-    document.title = originalTitle;
-    if(metaDesc) metaDesc.setAttribute("content", originalDesc);
-    if(companyEl) prevCompany = parseCompany(companyEl.textContent);
-    resetArmed = false;
-    resetBtn.textContent = "↺ Reset · 恢复";
-  }
-  resetBtn.addEventListener("click", function(){
-    /* Inline two-click confirm (no window.confirm, which automated
-       browsers dismiss): first click arms, second click restores. */
-    if(!resetArmed){
-      resetArmed = true;
-      resetBtn.textContent = "Sure? · 确定恢复？";
-      clearTimeout(resetArmTimer);
-      resetArmTimer = setTimeout(function(){
-        resetArmed = false;
-        resetBtn.textContent = "↺ Reset · 恢复";
-      }, 3000);
-      return;
-    }
-    clearTimeout(resetArmTimer);
-    doReset();
-  });
-  downloadBtn.addEventListener("click", function(){
-    syncCompany();
-    // Clone the whole page, strip the live edit state, keep the Edit button
-    // so the downloaded file can be edited again later. In normal view the
-    // downloaded file shows no outlines and no toolbar — only the small
-    // top-left Edit button.
-    var clone = document.documentElement.cloneNode(true);
-    var cloneBody = clone.querySelector("body");
-    if(cloneBody) cloneBody.classList.remove("edit-mode");
-    clone.querySelectorAll("[data-editable]").forEach(function(el){
-      el.removeAttribute("contenteditable");
-    });
-    var cBtn = clone.querySelector("#editBtn");
-    if(cBtn) cBtn.textContent = "✎ Edit · 编辑";
-    // Update <title> if the company name was changed on the cover
-    var brand = document.querySelector('[data-editable="company"]');
-    if(brand){
-      var newBrand = brand.textContent.replace(/\s+/g, " ").trim();
-      var t = clone.querySelector("title");
-      if(t && newBrand){
-        t.textContent = t.textContent.replace("EHolly 易鸿", newBrand).replace("EHolly", newBrand.split("·")[0].trim());
-      }
-    }
-    var html = "<!doctype html>\n" + clone.outerHTML;
-    var blob = new Blob([html], {type: "text/html;charset=utf-8"});
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "index.html";
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  });
-})();
-</script>
-<script>
-(function(){
-  "use strict";
-  /* Email preview on a static site: there is no server, so the button
-     validates the address and opens the visitor's own mail app (mailto).
-     The visitor presses Send in their mail app to send the preview to
-     themselves. No account, no secret key, nothing is uploaded anywhere. */
-  var CARD_URL = "https://apkspyshcvae-ops.github.io/eholly-christmas-card-editable/";
-  /* NOTE: update CARD_URL if the published link changes. */
-  var form = document.getElementById("pvForm");
-  var input = document.getElementById("pvEmail");
-  var msg = document.getElementById("pvMsg");
-  if(!form || !input || !msg) return;
-  function companyName(){
-    var el = document.querySelector('[data-editable="company"]');
-    var t = el ? el.textContent.replace(/\s+/g, " ").trim() : "";
-    return t || "EHolly · 易鸿";
-  }
-  function shortName(){
-    var full = companyName();
-    return full.split("·")[0].trim() || "EHolly";
-  }
-  function show(text, ok){
-    msg.textContent = text;
-    msg.className = "pv-msg " + (ok ? "ok" : "err");
-  }
-  form.addEventListener("submit", function(e){
-    e.preventDefault();
-    var email = input.value.trim();
-    if(!email){ show("Please enter your email address. / 请输入你的邮箱地址。", false); input.focus(); return; }
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ show("That email address doesn't look right — please check it. / 这个邮箱地址好像不对，请检查一下。", false); input.focus(); return; }
-    var subject = "Merry Christmas and Happy New Year from " + shortName();
-    var body = "Hi,\n\nHere is our Christmas & New Year card for you — just click the link to open it:\n" + CARD_URL + "\n\n圣诞快乐 · 元旦快乐\n\nWarm regards,\n" + companyName();
-    show("Opening your mail app — press Send there to send the preview to yourself. / 正在打开你的邮箱 App，在里面点发送，就可以把预览发给自己了。", true);
-    window.location.href = "mailto:" + email + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
-  });
-})();
-</script>
-
 </body>
 </html>
